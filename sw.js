@@ -1,4 +1,4 @@
-const CACHE = "havoc-mobile-v2";
+const CACHE = "havoc-mobile-v3";
 const ASSETS = [
   "./",
   "./index.html",

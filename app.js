@@ -43,6 +43,70 @@
       readyAt: Object.fromEntries(SITES.map((s) => [s.id, null])),
       rewardsExpanded: false,
       notified: {},
+      exportedAt: null,
+      lastImportAt: null,
+    };
+  }
+
+  function formatWhen(iso) {
+    if (!iso) return null;
+    const when = new Date(iso);
+    if (Number.isNaN(+when)) return null;
+    return when.toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  }
+
+  function daysInMonth(d = new Date()) {
+    return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  }
+
+  function monthEnd(d = new Date()) {
+    return new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
+  }
+
+  function siteVotesPossible(waitMs, firstReady, until) {
+    if (!waitMs || firstReady > until) return 0;
+    return 1 + Math.floor((until - firstReady) / waitMs);
+  }
+
+  function voteCapacity(now = new Date()) {
+    const end = monthEnd(now);
+    const votes = Number(state.monthVotes) || 0;
+    let remaining = 0;
+    const perSite = SITES.map((site) => {
+      const waitMs = site.waitHours * 3600 * 1000;
+      const stamped = state.readyAt?.[site.id] ? new Date(state.readyAt[site.id]) : null;
+      const first =
+        !stamped || Number.isNaN(+stamped) || stamped <= now ? now : stamped;
+      const possible = siteVotesPossible(waitMs, first, end);
+      remaining += possible;
+      return {
+        id: site.id,
+        name: site.name,
+        waitHours: site.waitHours,
+        perDayMax: Math.round((24 / site.waitHours) * 10) / 10,
+        possible,
+      };
+    });
+    const projected = votes + remaining;
+    const dim = daysInMonth(now);
+    const fullMonthMax = SITES.reduce(
+      (sum, site) => sum + Math.floor((dim * 24) / site.waitHours),
+      0
+    );
+    return {
+      votes,
+      remaining,
+      projected,
+      daysInMonth: dim,
+      fullMonthMax,
+      naive5: dim * SITES.length,
+      goalOk: projected >= MONTHLY_GOAL,
+      perSite,
     };
   }
 
@@ -105,6 +169,7 @@
       notified: {},
       source: raw.source || "import",
       exportedAt: raw.exportedAt || null,
+      lastImportAt: raw.lastImportAt || null,
     };
     ensureMonth(data);
     return data;
@@ -409,6 +474,30 @@
     $("nextUnlock").textContent = nextUnlockText();
     $("nextVote").textContent = nextVoteText();
 
+    const cap = voteCapacity();
+    const site1 = cap.perSite.find((s) => s.id === "1");
+    const goalBit = cap.goalOk
+      ? "145 reachable"
+      : `145 short ~${MONTHLY_GOAL - cap.projected}`;
+    $("capacity").textContent =
+      `Vote math: +${cap.remaining} still possible → ~${cap.projected} ` +
+      `(MP ~${site1?.perDayMax ?? 24}/day; sites 2–5 once/day). ` +
+      `Month ceiling ~${cap.fullMonthMax}, not ${cap.naive5} from 5×days. ` +
+      `Days≠votes÷5. ${goalBit}.`;
+
+    const exportLabel = formatWhen(state.exportedAt);
+    const importLabel = formatWhen(state.lastImportAt);
+    if (importLabel || exportLabel) {
+      $("syncMeta").textContent = [
+        exportLabel ? `Desktop export: ${exportLabel}` : null,
+        importLabel ? `Last import on this phone: ${importLabel}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    } else {
+      $("syncMeta").textContent = "No desktop sync imported yet.";
+    }
+
     const grants = Number(state.levelUpGrants) || 0;
     let monthNote = `${MONTHLY_GOAL - votes} votes to 1,500`;
     if (state.monthTokensClaimed) monthNote = "month 1,500 claimed";
@@ -535,22 +624,51 @@
           : "Notifications blocked. You can still check the page manually.";
       if (perm === "granted") maybeNotify();
     });
-    $("exportData").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    $("exportData").addEventListener("click", async () => {
+      const payload = { ...state, exportedAt: new Date().toISOString(), source: state.source || "mobile" };
+      const text = JSON.stringify(payload, null, 2);
+      const filename = `havoc-mobile-${monthKey()}.json`;
+      const file = new File([text], filename, { type: "application/json" });
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: "Havoc phone backup",
+            text: "Havoc vote helper backup",
+          });
+          setStatus("Shared backup.");
+          return;
+        } catch (error) {
+          if (error?.name === "AbortError") return;
+        }
+      }
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "Havoc phone backup", text });
+          setStatus("Shared backup text.");
+          return;
+        } catch (error) {
+          if (error?.name === "AbortError") return;
+        }
+      }
+      const blob = new Blob([text], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `havoc-mobile-${monthKey()}.json`;
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
-      setStatus("Exported backup JSON.");
+      setStatus("Downloaded backup JSON.");
     });
     $("importData").addEventListener("change", async (event) => {
       const file = event.target.files?.[0];
       if (!file) return;
       try {
         const parsed = JSON.parse(await file.text());
+        const exportedAt = parsed?.exportedAt || null;
         state = normalizeImport(parsed);
+        state.lastImportAt = new Date().toISOString();
+        if (exportedAt) state.exportedAt = exportedAt;
         save();
         render();
         scheduleReminders();

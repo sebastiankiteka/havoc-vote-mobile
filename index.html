@@ -35,6 +35,7 @@
       <p id="progress" class="progress"></p>
       <p id="nextUnlock" class="unlock"></p>
       <p id="nextVote" class="muted"></p>
+      <p id="capacity" class="muted capacity"></p>
     </section>
 
     <section class="panel">
@@ -90,12 +91,12 @@
     <section class="panel">
       <h2>Sync from desktop</h2>
       <p class="muted">
-        On your PC: Sync Havoc → Settings → <strong>Export for phone</strong>.
-        Send that JSON here (Drive / email / Messages), then Import.
-        Use this GitHub Pages site only — Cloudflare tunnels need your PC on.
+        On your PC: Sync Havoc → <strong>Share for phone</strong> (Messages / email / copy).
+        Then Import here. GitHub Pages only — no Cloudflare tunnel needed.
       </p>
-      <div class="row gap">
-        <button type="button" class="btn ghost" id="exportData">Export JSON</button>
+      <p id="syncMeta" class="sync-meta">No desktop sync imported yet.</p>
+      <div class="row gap wrap">
+        <button type="button" class="btn ghost" id="exportData">Share / export</button>
         <label class="btn ghost file-btn">
           Import JSON
           <input id="importData" type="file" accept="application/json,.json" hidden />
