@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#141210" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Havoc Games vote helper for vacation — timers and links on your phone, no PC required." />
+  <title>Havoc votes</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="hero">
+      <p class="brand">Havoc votes</p>
+      <p class="tag">Phone helper for travel — PC can stay off.</p>
+    </header>
+
+    <section class="panel">
+      <label class="field">
+        <span>Minecraft name</span>
+        <input id="username" type="text" autocomplete="username" placeholder="Your IGN" />
+      </label>
+      <div class="row gap">
+        <button type="button" class="btn" id="copyName">Copy name</button>
+        <button type="button" class="btn ghost" id="copyVote">Copy /vote</button>
+      </div>
+    </section>
+
+    <section class="panel stats">
+      <p id="progress" class="progress"></p>
+      <p id="nextUnlock" class="unlock"></p>
+      <p id="nextVote" class="muted"></p>
+    </section>
+
+    <section class="panel">
+      <div class="row between">
+        <h2>Sites</h2>
+        <button type="button" class="btn tiny" id="openReady">Open ready</button>
+      </div>
+      <div id="sites" class="sites"></div>
+    </section>
+
+    <section class="panel">
+      <div class="row between">
+        <h2>Month</h2>
+        <span class="muted tiny-text">Stored on this phone</span>
+      </div>
+      <div class="row gap wrap">
+        <label class="field grow">
+          <span>Votes</span>
+          <input id="monthVotes" type="number" min="0" inputmode="numeric" />
+        </label>
+        <label class="field grow">
+          <span>Coins</span>
+          <input id="coins" type="number" min="0" inputmode="numeric" />
+        </label>
+      </div>
+      <div class="row gap wrap">
+        <button type="button" class="btn" id="addLevel">+200 level-up</button>
+        <button type="button" class="btn" id="addMonth">+1,500 month</button>
+        <button type="button" class="btn ghost" id="undoCoin">Undo coin</button>
+      </div>
+      <p id="coinNote" class="muted"></p>
+    </section>
+
+    <section class="panel">
+      <div class="row between">
+        <h2>Rewards</h2>
+        <button type="button" class="btn tiny ghost" id="toggleRewards">Show all</button>
+      </div>
+      <div class="bar"><div id="rewardBar" class="bar-fill"></div></div>
+      <div id="rewards" class="rewards"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Install on phone</h2>
+      <p class="muted">
+        Safari (iPhone): Share → Add to Home Screen.<br />
+        Chrome (Android): menu → Install app / Add to Home screen.
+      </p>
+      <button type="button" class="btn" id="enableNotifs">Enable vote reminders</button>
+      <p id="notifStatus" class="muted"></p>
+    </section>
+
+    <section class="panel">
+      <h2>Backup</h2>
+      <p class="muted">Export before wiping the phone. Import when you’re back or on another device.</p>
+      <div class="row gap">
+        <button type="button" class="btn ghost" id="exportData">Export JSON</button>
+        <label class="btn ghost file-btn">
+          Import JSON
+          <input id="importData" type="file" accept="application/json,.json" hidden />
+        </label>
+      </div>
+      <p id="status" class="status"></p>
+    </section>
+
+    <footer class="foot muted">
+      Free local webpage — no account, no PC power while you’re away.
+      Havoc page: <a href="https://havoc.games/vote" target="_blank" rel="noopener">havoc.games/vote</a>
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

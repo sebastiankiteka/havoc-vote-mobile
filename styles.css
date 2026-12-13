@@ -1,0 +1,227 @@
+:root {
+  --bg: #141210;
+  --panel: #1e1b18;
+  --text: #f3eee6;
+  --amber: #e6b422;
+  --green: #6fbf8a;
+  --muted: #9a9288;
+  --entry: #2a2622;
+  --btn: #3a3530;
+  --btn-hover: #4a453c;
+  --highlight: #2a2418;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --font: "Segoe UI", "Avenir Next", "Trebuchet MS", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(1200px 600px at 10% -10%, #2a2418 0%, transparent 55%),
+    radial-gradient(900px 500px at 110% 10%, #1a1714 0%, transparent 50%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+
+body {
+  padding: 18px 16px calc(28px + var(--safe-bottom));
+}
+
+.app {
+  width: min(440px, 100%);
+  margin: 0 auto;
+}
+
+.hero {
+  margin-bottom: 16px;
+}
+
+.brand {
+  margin: 0;
+  font-size: clamp(1.8rem, 7vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--amber);
+}
+
+.tag {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.panel {
+  background: color-mix(in srgb, var(--panel) 92%, black);
+  border: 1px solid #2c2823;
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.field span,
+.tiny-text {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.field.grow { flex: 1; min-width: 120px; }
+
+input[type="text"],
+input[type="number"] {
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  background: var(--entry);
+  color: var(--text);
+  padding: 12px 12px;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.row.between { justify-content: space-between; gap: 8px; }
+.row.gap { gap: 8px; }
+.row.wrap { flex-wrap: wrap; }
+
+.btn {
+  appearance: none;
+  border: 0;
+  border-radius: 10px;
+  background: var(--amber);
+  color: var(--bg);
+  font: inherit;
+  font-weight: 600;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.btn:active { transform: translateY(1px); }
+.btn.ghost {
+  background: var(--btn);
+  color: var(--text);
+}
+.btn.tiny {
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.file-btn { display: inline-flex; align-items: center; }
+
+.progress {
+  margin: 0;
+  color: var(--amber);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.unlock {
+  margin: 8px 0 0;
+  color: var(--green);
+  line-height: 1.4;
+}
+
+.muted {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.sites { display: grid; gap: 8px; margin-top: 10px; }
+
+.site {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--entry);
+}
+
+.site.ready { background: var(--highlight); }
+.site strong { display: block; font-size: 0.95rem; }
+.site .meta { color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+.site.ready .meta { color: var(--green); }
+
+.site-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bar {
+  height: 10px;
+  margin: 10px 0;
+  border-radius: 999px;
+  background: var(--entry);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--amber);
+  transition: width 0.25s ease;
+}
+
+.rewards { display: grid; gap: 4px; }
+
+.reward {
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+.reward.current { background: var(--highlight); }
+.reward .n { color: var(--muted); }
+.reward .s { color: var(--muted); font-size: 0.85rem; }
+.reward.current .name,
+.reward.current .s { color: var(--amber); }
+.reward.ready .s { color: var(--green); }
+
+.status {
+  min-height: 1.2em;
+  margin: 10px 0 0;
+  color: var(--green);
+  font-size: 0.9rem;
+}
+
+.foot {
+  margin-top: 8px;
+  font-size: 0.8rem;
+}
+
+.foot a { color: var(--amber); }
+
+@media (min-width: 500px) {
+  body { padding-top: 28px; }
+}
