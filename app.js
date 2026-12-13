@@ -64,49 +64,62 @@
     return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
   }
 
-  function monthEnd(d = new Date()) {
-    return new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
-  }
-
-  function siteVotesPossible(waitMs, firstReady, until) {
-    if (!waitMs || firstReady > until) return 0;
-    return 1 + Math.floor((until - firstReady) / waitMs);
+  function historyDailyPace(now = new Date()) {
+    const key = monthKey(now);
+    const byDay = new Map();
+    for (const item of state.history || []) {
+      const at = item?.at ? new Date(item.at) : null;
+      if (!at || Number.isNaN(+at) || monthKey(at) !== key) continue;
+      const day = localISODate(at);
+      const row = byDay.get(day) || { total: 0, site1: 0 };
+      row.total += 1;
+      if (String(item.site) === "1") row.site1 += 1;
+      byDay.set(day, row);
+    }
+    if (!byDay.size) {
+      return { activeDays: 0, avgTotal: SITES.length, maxTotal: SITES.length, avgSite1: 1, maxSite1: 1 };
+    }
+    const totals = [...byDay.values()].map((r) => r.total);
+    const site1s = [...byDay.values()].map((r) => r.site1);
+    return {
+      activeDays: byDay.size,
+      avgTotal: totals.reduce((a, b) => a + b, 0) / totals.length,
+      maxTotal: Math.max(...totals),
+      avgSite1: site1s.reduce((a, b) => a + b, 0) / site1s.length,
+      maxSite1: Math.max(...site1s),
+    };
   }
 
   function voteCapacity(now = new Date()) {
-    const end = monthEnd(now);
     const votes = Number(state.monthVotes) || 0;
-    let remaining = 0;
-    const perSite = SITES.map((site) => {
-      const waitMs = site.waitHours * 3600 * 1000;
-      const stamped = state.readyAt?.[site.id] ? new Date(state.readyAt[site.id]) : null;
-      const first =
-        !stamped || Number.isNaN(+stamped) || stamped <= now ? now : stamped;
-      const possible = siteVotesPossible(waitMs, first, end);
-      remaining += possible;
-      return {
-        id: site.id,
-        name: site.name,
-        waitHours: site.waitHours,
-        perDayMax: Math.round((24 / site.waitHours) * 10) / 10,
-        possible,
-      };
-    });
-    const projected = votes + remaining;
     const dim = daysInMonth(now);
-    const fullMonthMax = SITES.reduce(
-      (sum, site) => sum + Math.floor((dim * 24) / site.waitHours),
-      0
-    );
+    const daysLeft = Math.max(0, dim - now.getDate() + 1);
+    const pace = historyDailyPace(now);
+    const avg = pace.activeDays ? pace.avgTotal : SITES.length;
+    const best = pace.activeDays ? pace.maxTotal : SITES.length + 1;
+    const stretchDaily = Math.min(Math.max(best, SITES.length), 10);
+    const steadyDaily = SITES.length;
+    const yourAdd = Math.round(avg * daysLeft);
+    const steadyAdd = Math.round(steadyDaily * daysLeft);
+    const stretchAdd = Math.round(stretchDaily * daysLeft);
+    const yourProj = votes + yourAdd;
+    const steadyProj = votes + steadyAdd;
+    const stretchProj = votes + stretchAdd;
     return {
       votes,
-      remaining,
-      projected,
-      daysInMonth: dim,
-      fullMonthMax,
-      naive5: dim * SITES.length,
-      goalOk: projected >= MONTHLY_GOAL,
-      perSite,
+      daysLeft,
+      activeDays: pace.activeDays,
+      avgDaily: Math.round(avg * 10) / 10,
+      maxDaily: best,
+      site1Avg: Math.round(pace.avgSite1 * 10) / 10,
+      stretchDaily,
+      yourAdd,
+      yourProj,
+      steadyProj,
+      stretchProj,
+      goalOkPace: yourProj >= MONTHLY_GOAL,
+      goalOkSteady: steadyProj >= MONTHLY_GOAL,
+      goalOkStretch: stretchProj >= MONTHLY_GOAL,
     };
   }
 
@@ -475,15 +488,15 @@
     $("nextVote").textContent = nextVoteText();
 
     const cap = voteCapacity();
-    const site1 = cap.perSite.find((s) => s.id === "1");
-    const goalBit = cap.goalOk
-      ? "145 reachable"
-      : `145 short ~${MONTHLY_GOAL - cap.projected}`;
+    let goalBit = `145 short even at ~${cap.stretchDaily}/day`;
+    if (cap.goalOkPace) goalBit = "145 on track at your pace";
+    else if (cap.goalOkSteady) goalBit = "145 if you keep ~5/day";
+    else if (cap.goalOkStretch) goalBit = "145 needs more busy days";
     $("capacity").textContent =
-      `Vote math: +${cap.remaining} still possible → ~${cap.projected} ` +
-      `(MP ~${site1?.perDayMax ?? 24}/day; sites 2–5 once/day). ` +
-      `Month ceiling ~${cap.fullMonthMax}, not ${cap.naive5} from 5×days. ` +
-      `Days≠votes÷5. ${goalBit}.`;
+      `Vote math (real pace, not 24×MP): ~${cap.avgDaily}/day so far ` +
+      `(MP ~${cap.site1Avg}, best day ${cap.maxDaily}) → ~${cap.yourProj} ` +
+      `if you keep it ${cap.daysLeft}d. Steady 5/day → ~${cap.steadyProj}; ` +
+      `busy ~${cap.stretchDaily}/day → ~${cap.stretchProj}. ${goalBit}.`;
 
     const exportLabel = formatWhen(state.exportedAt);
     const importLabel = formatWhen(state.lastImportAt);
