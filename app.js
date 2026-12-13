@@ -46,12 +46,74 @@
     };
   }
 
+  function pick(obj, camel, snake, fallback) {
+    if (obj && obj[camel] !== undefined && obj[camel] !== null) return obj[camel];
+    if (obj && obj[snake] !== undefined && obj[snake] !== null) return obj[snake];
+    return fallback;
+  }
+
+  function normalizeImport(raw) {
+    const base = defaultData();
+    if (!raw || typeof raw !== "object") return base;
+
+    const readySrc = pick(raw, "readyAt", "ready_at", {}) || {};
+    const readyAt = Object.fromEntries(
+      SITES.map((s) => {
+        const value = readySrc[s.id];
+        if (value == null || value === "") return [s.id, null];
+        const when = new Date(value);
+        return [s.id, Number.isNaN(+when) ? null : when.toISOString()];
+      })
+    );
+
+    const historySrc = pick(raw, "history", "history", []) || [];
+    const history = (Array.isArray(historySrc) ? historySrc : [])
+      .filter((item) => item && typeof item === "object")
+      .map((item) => ({
+        site: String(item.site ?? ""),
+        at: item.at ? new Date(item.at).toISOString() : null,
+        source: item.source || "import",
+      }))
+      .filter((item) => item.site && item.at && !Number.isNaN(+new Date(item.at)));
+
+    const ledgerSrc = pick(raw, "coinLedger", "coin_ledger", []) || [];
+    const coinLedger = (Array.isArray(ledgerSrc) ? ledgerSrc : [])
+      .filter((item) => item && typeof item === "object")
+      .map((item) => ({
+        at: item.at || null,
+        delta: item.delta,
+        before: item.before,
+        balance: item.balance,
+        reason: item.reason,
+        kind: item.kind,
+      }));
+
+    const data = {
+      ...base,
+      username: String(pick(raw, "username", "username", base.username) || ""),
+      monthKey: String(pick(raw, "monthKey", "month_key", base.monthKey) || base.monthKey),
+      monthVotes: Number(pick(raw, "monthVotes", "month_votes", base.monthVotes)) || 0,
+      coins: Number(pick(raw, "coins", "coins", base.coins)) || 0,
+      levelUpGrants: Number(pick(raw, "levelUpGrants", "level_up_grants", base.levelUpGrants)) || 0,
+      monthTokensClaimed: Boolean(
+        pick(raw, "monthTokensClaimed", "month_tokens_claimed", base.monthTokensClaimed)
+      ),
+      coinLedger,
+      history,
+      readyAt,
+      rewardsExpanded: false,
+      notified: {},
+      source: raw.source || "import",
+      exportedAt: raw.exportedAt || null,
+    };
+    ensureMonth(data);
+    return data;
+  }
+
   function load() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      const data = { ...defaultData(), ...(raw || {}) };
-      ensureMonth(data);
-      return data;
+      return normalizeImport(raw || {});
     } catch {
       return defaultData();
     }
@@ -488,11 +550,16 @@
       if (!file) return;
       try {
         const parsed = JSON.parse(await file.text());
-        state = { ...defaultData(), ...parsed };
-        ensureMonth(state);
+        state = normalizeImport(parsed);
         save();
         render();
-        setStatus("Imported backup.");
+        scheduleReminders();
+        const fromDesktop = parsed?.source === "desktop" || parsed?.ready_at || parsed?.month_key;
+        setStatus(
+          fromDesktop
+            ? "Imported desktop sync. Timers + votes updated — keep reminders enabled."
+            : "Imported backup."
+        );
       } catch {
         setStatus("Import failed — not valid JSON.");
       }
